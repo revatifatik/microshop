@@ -1,0 +1,48 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgre
+      POSTGRES_DB: microshop
+    ports:
+      - "5432:5432"
+
+  product-service:
+    build: ./product-service
+    ports:
+      - "4001:4001"
+    environment:
+      DATABASE_URL: postgres://postgres:postgre@db:5432/microshop
+    depends_on:
+      - db
+
+  order-service:
+    build: ./order-service
+    ports:
+      - "4002:4002"
+    environment:
+      DATABASE_URL: postgres://postgres:postgre@db:5432/microshop
+      PORT: 4002
+    depends_on:
+      - db
+
+  gateway:
+    build: ./gateway
+    ports:
+      - "4000:4000"
+    environment:
+      PRODUCT_SERVICE_URL: http://product-service:4001
+      ORDER_SERVICE_URL: http://order-service:4002
+      PORT: 4000
+    depends_on:
+      - product-service
+      - order-service
+
+  # client:
+  #   build: ./client
+  #   ports:
+  #     - "3000:80"
+  #   depends_on:
+  #     - gateway
